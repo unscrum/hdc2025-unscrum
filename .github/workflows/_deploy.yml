@@ -37,8 +37,7 @@ jobs:
       - name: Azure login - OIDC
         uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5
         with:
-          client-id: b1111111-8888-4444-bbbb-eeeeffffffff # Your App Reg for Bui
-ld
+          client-id: b1111111-8888-4444-bbbb-eeeeffffffff # Your App Reg for Build
           tenant-id: f7777777-3333-4444-aaaa-8ccccfffffff # Your Tennant
           subscription-id: f7777777-1111-2222-3333-8cccceeeeeee  #Your Sub
       
