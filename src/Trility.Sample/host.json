@@ -1,0 +1,11 @@
+{
+  "version": "2.0",
+  "functionTimeout": "-1",
+  "logging": {
+    "logLevel": {
+      "Microsoft": "Error",
+      "System": "Error",
+      "AclWeb.Functions": "Information"
+    }
+  }
+}

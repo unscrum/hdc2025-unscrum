@@ -1,0 +1,85 @@
+name: 'Get Key Vault Secret'
+description: 'Retrieve a secret from Azure Key Vault'
+author: 'Jay Brummels'
+
+inputs:
+  keyvault-name:
+    description: 'Name of the Azure Key Vault'
+    required: true
+  secret-name:
+    description: 'Name of the secret to retrieve'
+    required: true
+
+outputs:
+  secret-value:
+    description: 'The retrieved secret value'
+    value: ${{ steps.get-secret.outputs.secret-value }}
+  
+runs:
+  using: 'composite'
+  steps:
+    - name: Get secret from Key Vault
+      id: get-secret
+      shell: bash
+      run: |
+        set -euo pipefail
+        
+        KEYVAULT_NAME="${{ inputs.keyvault-name }}"
+        SECRET_NAME="${{ inputs.secret-name }}"
+        
+       
+        # Validate inputs
+        if [ -z "$KEYVAULT_NAME" ]; then
+          echo "::error::Key Vault name is required"
+          exit 1
+        fi
+        
+        if [ -z "$SECRET_NAME" ]; then
+          echo "::error::Secret name is required"
+          exit 1
+        fi
+        
+        echo "::notice::Retrieving secret '$SECRET_NAME' from Key Vault '$KEYVAULT_NAME'"
+        
+        # Check if Azure CLI is available
+        if ! command -v az &> /dev/null; then
+          echo "::error::Azure CLI is not available. Please ensure Azure CLI is installed or use azure/CLI@v1 action."
+          exit 1
+        fi
+        
+        # Check if logged into Azure
+        if ! az account show &> /dev/null; then
+          echo "::error::Not authenticated with Azure. Please use azure/login@v1 action first."
+          exit 1
+        fi
+        
+        # Retrieve the secret
+        echo "Retrieving secret: $SECRET_NAME"
+        if SECRET_VALUE=$(az keyvault secret show \
+          --vault-name "$KEYVAULT_NAME" \
+          --name "$SECRET_NAME" \
+          --query "value" \
+          --output tsv 2>/dev/null); then
+          
+          if [ -n "$SECRET_VALUE" ]; then
+            echo "::notice::Successfully retrieved secret '$SECRET_NAME'"
+            
+            # Mask the secret value in logs
+            echo "::add-mask::$SECRET_VALUE"
+            
+            # Set outputs
+            echo "secret-value=$SECRET_VALUE" >> $GITHUB_OUTPUT
+            
+            echo "Secret retrieved and masked successfully"
+          else
+            echo "::error::Secret '$SECRET_NAME' exists but is empty"
+            exit 1
+          fi
+        else
+          echo "::error::Failed to retrieve secret '$SECRET_NAME' from Key Vault '$KEYVAULT_NAME'. Check that the secret exists and you have the necessary permissions."
+          exit 1
+        fi
+
+branding:
+  icon: 'key'
+  color: 'blue'

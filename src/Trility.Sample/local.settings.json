@@ -1,0 +1,11 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage__accountName": "yourdevhdc2025",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated"
+  },
+  "ConnectionStrings": {
+    "SampleDb": "Server=tcp:your-sql-dev-hdc-2025.database.windows.net,1433;Initial Catalog=db-hdc-2025;Encrypt=True;TrustServerCertificate=True;Connection Timeout=30;Persist Security Info=False;Authentication=Active Directory Default;",
+    "KeyVaultName": "kvs-dev-your-hdc-2025"
+  }
+}

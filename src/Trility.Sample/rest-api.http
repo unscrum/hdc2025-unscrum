@@ -1,0 +1,54 @@
+PUT http://localhost:7071/api/jsobblob/foobar
+Content-Type: application/json
+
+{
+  "id": 9998,
+  "value": "content-foobar-4"
+}
+###
+
+GET http://localhost:7071/api/jsonblob/foobar
+Accept-Encoding: application/json
+###
+
+GET http://localhost:7071/api/validate/db
+Accept-Encoding: application/json
+###
+
+POST http://localhost:7071/api/validate/db
+Accept-Encoding: application/json
+###
+
+GET http://localhost:7071/api/validate/secret/app-secret
+Accept-Encoding: application/json
+###
+
+GET http://localhost:7071/api/validate/configsecret/App-Secret-Passthrough
+Accept-Encoding: application/json
+###
+
+GET http://localhost:7071/api/validate/version
+Accept-Encoding: application/json
+###
+
+GET http://localhost:7071/api/todo
+Accept-Encoding: application/json
+###
+
+GET http://localhost:7071/api/chat
+Accept-Encoding: application/json
+###
+
+GET http://localhost:7071/api/chat/9f499e0a-5929-4f81-824b-e5968dc35859
+Accept-Encoding: application/json
+###
+
+POST http://localhost:7071/api/chat
+Accept-Encoding: application/json
+Content-Type: application/json
+
+{
+  "id": "83f166cc-bb97-403a-86f8-ce467541fbba",
+  "message": "funny, give me  one more please."
+}
+###

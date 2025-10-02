@@ -1,0 +1,43 @@
+name: CICD
+
+on:
+ # push:
+ #   branches:
+ #     - main
+  pull_request:
+    branches:
+      - feature/*
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: write
+  actions: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/_build.yml
+    with:
+      build-working-directory: src
+      build-target: Trility.Sample/Trility.Sample.csproj
+
+  
+  deploy:
+    if: github.ref_protected
+    needs: 
+      - build
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: 
+          - dev
+          - qa
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      environment: ${{ matrix.environment }}
+      deploy-keyvault-name: kvs-deploy-your-hdc-2025
+      app-keyvault-name: kvs-${{matrix.environment}}-your-hdc-2025
+      resource-group-name: rg-${{matrix.environment}}-your-hdc-2025
+      function-app-name: app-${{matrix.environment}}-your-hdc-2025
+
+   

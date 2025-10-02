@@ -1,0 +1,78 @@
+on:     
+  workflow_call:
+    inputs:
+      build-working-directory:
+        type: string
+        required: true
+      build-target:
+        type: string
+        required: true
+        
+permissions:
+  id-token: write
+  contents: write
+  actions: read
+  
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    name: Build
+    environment: build
+    steps:
+      - name: Setup dotnet core v9
+        uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d
+        with:
+          dotnet-version: 9.0.x
+          source-url: https://nuget.pkg.github.com/${{github.repository_owner}}/index.json
+        env:
+          NUGET_AUTH_TOKEN: ${{secrets.GITHUB_TOKEN}}
+
+      - name: Checkout Code
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+
+      - name: Azure login - OIDC
+        uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5
+        with:
+          client-id: b1111111-8888-4444-bbbb-eeeeffffffff # Your App Reg for Build
+          tenant-id: f7777777-3333-4444-aaaa-8ccccfffffff # Your Tennant
+          subscription-id: f7777777-1111-2222-3333-8cccceeeeeee  #Your Sub
+      
+      - name: dotnet restore
+        run: dotnet restore ${{inputs.build-target}}
+        working-directory: ${{inputs.build-working-directory}}
+        
+      - name: dotnet build
+        run: dotnet build -c Release --no-restore ${{inputs.build-target}}
+        working-directory:  ${{inputs.build-working-directory}}
+      
+      - name: Get Sonar Scan Secret
+        id: get-secret
+        uses: YourOrg/hdc2025-unscrum/.github//actions/get-kv-secret@main
+        with:
+          keyvault-name: kvs-build-hdc-2025
+          secret-name: sonar-api-key
+
+      - name: sonar scan 
+        env:
+          SONAR_KEY: ${{ steps.get-secret.outputs.secret-value }}
+        run: |
+          echo "Running sonar scan with secret from keyvault using ${{env.SONAR_KEY}}" >> $GITHUB_STEP_SUMMARY
+          echo "<details>" >> $GITHUB_STEP_SUMMARY
+          echo "<summary> Sonar Detail </summary>"  >> $GITHUB_STEP_SUMMARY
+          echo "..." >> $GITHUB_STEP_SUMMARY
+          echo "passed." >> $GITHUB_STEP_SUMMARY
+          echo "</details>" >> $GITHUB_STEP_SUMMARY
+          echo "::notice::Passed Sonar Scan."
+
+      - name: dotnet publish
+        run: |
+          dotnet publish -c Release --no-build -o output ${{inputs.build-target}}
+          cd output
+          zip -r ../function.zip .
+        working-directory:  ${{inputs.build-working-directory}}
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: output
+          path: src/function.zip

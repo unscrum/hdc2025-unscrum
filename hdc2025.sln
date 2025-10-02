@@ -1,0 +1,65 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.5.2.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Trility.Sample.Db", "src\Trility.Sample.Db\Trility.Sample.Db.csproj", "{A9F934DC-C771-4250-AE3F-E1B29A17D1A3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Trility.Sample", "src\Trility.Sample\Trility.Sample.csproj", "{A3DEFE58-A04A-4458-9471-C93E9EF5150B}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "pipe", "pipe", "{6F8A18B2-BD68-45FE-8E7A-DD4274CFD621}"
+	ProjectSection(SolutionItems) = preProject
+		.github\workflows\cicd.yml = .github\workflows\cicd.yml
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "actions", "actions", "{0B31C548-BA63-427A-96AF-8A02AA3CA3E5}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "templates", "templates", "{D972C51F-FC50-4525-B42B-ADFFF8AC5B52}"
+	ProjectSection(SolutionItems) = preProject
+		.github\workflows\_build.yml = .github\workflows\_build.yml
+		.github\workflows\_deploy.yml = .github\workflows\_deploy.yml
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "get-kv-secret", "get-kv-secret", "{71EF4360-86BC-4992-9A0A-7A0505086561}"
+	ProjectSection(SolutionItems) = preProject
+		.github\actions\get-kv-secret\action.yml = .github\actions\get-kv-secret\action.yml
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "copy-kv-secret", "copy-kv-secret", "{E76E5581-9A7B-4030-A5D7-45B4F331AEE9}"
+	ProjectSection(SolutionItems) = preProject
+		.github\actions\copy-kv-secret\action.yml = .github\actions\copy-kv-secret\action.yml
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "azure-automation", "azure-automation", "{610EA4A3-0A6C-4B08-863C-13B42ED2A734}"
+	ProjectSection(SolutionItems) = preProject
+		azure-automation\cleanup-secrets.ps1 = azure-automation\cleanup-secrets.ps1
+		azure-automation\set-secret.ps1 = azure-automation\set-secret.ps1
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A9F934DC-C771-4250-AE3F-E1B29A17D1A3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A9F934DC-C771-4250-AE3F-E1B29A17D1A3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A9F934DC-C771-4250-AE3F-E1B29A17D1A3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A9F934DC-C771-4250-AE3F-E1B29A17D1A3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A3DEFE58-A04A-4458-9471-C93E9EF5150B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A3DEFE58-A04A-4458-9471-C93E9EF5150B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A3DEFE58-A04A-4458-9471-C93E9EF5150B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A3DEFE58-A04A-4458-9471-C93E9EF5150B}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{0B31C548-BA63-427A-96AF-8A02AA3CA3E5} = {6F8A18B2-BD68-45FE-8E7A-DD4274CFD621}
+		{D972C51F-FC50-4525-B42B-ADFFF8AC5B52} = {6F8A18B2-BD68-45FE-8E7A-DD4274CFD621}
+		{71EF4360-86BC-4992-9A0A-7A0505086561} = {0B31C548-BA63-427A-96AF-8A02AA3CA3E5}
+		{E76E5581-9A7B-4030-A5D7-45B4F331AEE9} = {0B31C548-BA63-427A-96AF-8A02AA3CA3E5}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {0C1B1950-2F6F-4671-BC8D-4A97076AFC5D}
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,124 @@
+name: 'Copy Key Vault Secret'
+description: 'Copy a secret from one Azure Key Vault to another with metadata preservation'
+author: 'Jay Brummels'
+
+inputs:
+  source-keyvault:
+    description: 'Source Key Vault name'
+    required: true
+  destination-keyvault:
+    description: 'Destination Key Vault name'
+    required: true
+  secret-name:
+    description: 'Name of the secret to copy'
+    required: true
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Validate inputs
+      shell: bash
+      run: |
+        if [ -z "${{ inputs.source-keyvault }}" ]; then
+          echo "❌ Error: source-keyvault is required"
+          exit 1
+        fi
+        if [ -z "${{ inputs.destination-keyvault }}" ]; then
+          echo "❌ Error: destination-keyvault is required"
+          exit 1
+        fi
+        if [ -z "${{ inputs.secret-name }}" ]; then
+          echo "❌ Error: secret-name is required"
+          exit 1
+        fi
+        echo "✅ Input validation passed"
+
+    - name: Get secret from source Key Vault
+      id: get-secret
+      shell: bash
+      run: |
+        SOURCE_KV="${{ inputs.source-keyvault }}"
+        SECRET_NAME="${{ inputs.secret-name }}"
+        
+        echo "🔍 Getting secret '$SECRET_NAME' from '$SOURCE_KV'..."
+        
+        # Check if secret exists and get its details
+        if ! SECRET_INFO=$(az keyvault secret show \
+          --vault-name "$SOURCE_KV" \
+          --name "$SECRET_NAME" \
+          --output json 2>/dev/null); then
+          echo "❌ Error: Secret '$SECRET_NAME' not found in Key Vault '$SOURCE_KV'"
+          exit 1
+        fi
+        
+        # Check if secret is enabled
+        ENABLED=$(echo "$SECRET_INFO" | jq -r '.attributes.enabled')
+        if [ "$ENABLED" = "false" ]; then
+          echo "⚠️  Secret '$SECRET_NAME' is disabled, skipping copy"
+          echo "❌ Error: Secret '$SECRET_NAME' is disabled in Key Vault '$SOURCE_KV'"
+          exit 1
+        fi
+        
+        # Get secret value
+        SECRET_VALUE=$(echo "$SECRET_INFO" | jq -r '.value')
+        
+        # Get metadata
+        CONTENT_TYPE=$(echo "$SECRET_INFO" | jq -r '.contentType // empty')
+        EXPIRES=$(echo "$SECRET_INFO" | jq -r '.attributes.expires // empty')
+        TAGS=$(echo "$SECRET_INFO" | jq -r '.tags // {}')
+        
+        echo "✅ Secret retrieved successfully"
+        echo "📋 Content Type: ${CONTENT_TYPE:-'(none)'}"
+        echo "📅 Expires: ${EXPIRES:-'(never)'}"
+        
+        # Mask and store secret value
+        echo "::add-mask::$SECRET_VALUE"
+        echo "SECRET_VALUE=$SECRET_VALUE" >> $GITHUB_ENV
+        
+        # Store metadata in outputs
+        echo "content-type=$CONTENT_TYPE" >> $GITHUB_OUTPUT
+        echo "expiration=$EXPIRES" >> $GITHUB_OUTPUT
+        echo "tags=$TAGS" >> $GITHUB_OUTPUT
+
+    - name: Copy secret to destination Key Vault
+      shell: bash
+      run: |        
+        DEST_KV="${{ inputs.destination-keyvault }}"
+        SECRET_NAME="${{ inputs.secret-name }}"
+        CONTENT_TYPE="${{ steps.get-secret.outputs.content-type }}"
+        EXPIRES="${{ steps.get-secret.outputs.expiration }}"
+        TAGS="${{ steps.get-secret.outputs.tags }}"
+        
+        echo "📝 Creating secret '$SECRET_NAME' in '$DEST_KV'..."
+        
+        # Build the command
+        CMD_ARGS="--vault-name '$DEST_KV' --name '$SECRET_NAME' --value '$SECRET_VALUE'"
+        
+        # Add content type if present
+        if [ ! -z "$CONTENT_TYPE" ] && [ "$CONTENT_TYPE" != "null" ]; then
+          CMD_ARGS="$CMD_ARGS --content-type '$CONTENT_TYPE'"
+        fi
+        
+        # Add expiration if present
+        if [ ! -z "$EXPIRES" ] && [ "$EXPIRES" != "null" ] && [ "$EXPIRES" != "empty" ]; then
+          # Ensure expiration is in proper ISO format
+          if EXPIRES_ISO=$(echo $EXPIRES | sed 's/+00:00$/Z/'); then
+            CMD_ARGS="$CMD_ARGS --expires '$EXPIRES_ISO'"
+          fi
+        fi
+        
+        # Add tags if present
+        if [ "$TAGS" != "{}" ] && [ "$TAGS" != "null" ] && [ "$TAGS" != "empty" ]; then
+          TAG_PAIRS=$(echo "$TAGS" | jq -r 'to_entries | map("\(.key)=\(.value)") | join(" ")' 2>/dev/null || echo "")
+          if [ ! -z "$TAG_PAIRS" ]; then
+            CMD_ARGS="$CMD_ARGS --tags $TAG_PAIRS"
+          fi
+        fi
+        
+        # Execute the copy command
+        if eval "az keyvault secret set $CMD_ARGS --output none"; then
+          echo "✅ Secret successfully copied to '$DEST_KV'"
+        else
+          echo "❌ Error: Failed to copy secret to '$DEST_KV'"
+          exit 1
+        fi

@@ -1,0 +1,77 @@
+on:     
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+      deploy-keyvault-name:
+        type: string
+        required: true
+      app-keyvault-name:
+        type: string
+        required: true
+      resource-group-name:
+        type: string
+        required: true
+      function-app-name:
+        type: string
+        required: true
+
+permissions:
+  id-token: write
+  contents: write
+  actions: read
+  
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{inputs.environment}}
+    name: Deploy to ${{inputs.environment}}
+    steps:
+      - name: Download Build Artifact ${{ needs.build.outputs.version_number }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: output
+          path: .
+
+      - name: Azure login - OIDC
+        uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5
+        with:
+          client-id: b1111111-8888-4444-bbbb-eeeeffffffff # Your App Reg for Bui
+ld
+          tenant-id: f7777777-3333-4444-aaaa-8ccccfffffff # Your Tennant
+          subscription-id: f7777777-1111-2222-3333-8cccceeeeeee  #Your Sub
+      
+      - name: Copy Deploy Time Secret To Application Vault
+        uses: YourOrg/hdc2025-unscrum/.github//actions/copy-kv-secret@main
+        with:
+          source-keyvault: ${{inputs.deploy-keyvault-name}}
+          destination-keyvault:  ${{inputs.app-keyvault-name}}
+          secret-name: app-secret
+
+      - name: Deploy to ${{ inputs.environment }}
+        run: |
+          echo "Deploying to Azure" >> $GITHUB_STEP_SUMMARY
+          echo "<details>" >> $GITHUB_STEP_SUMMARY
+          echo "<summary> Deploy Detail </summary>"  >> $GITHUB_STEP_SUMMARY
+          az functionapp deployment source config-zip -g ${{inputs.resource-group-name}} -n ${{inputs.function-app-name}} --src ./function.zip >> $GITHUB_STEP_SUMMARY
+          echo "Successfully deployed to ${{ inputs.environment }}." >> $GITHUB_STEP_SUMMARY
+          echo "</details>" >> $GITHUB_STEP_SUMMARY
+
+      - name: Get CMDB Secret
+        id: get-secret-cmdb
+        uses: YourOrg/hdc2025-unscrum/.github//actions/get-kv-secret@main
+        with:
+          keyvault-name: ${{inputs.deploy-keyvault-name}}
+          secret-name: cmdb-api-key
+
+      # Think Application needing to mark JIRA, Helix, etc. ISTM or CMDB system that deployment completed for each environment.
+      - name: Mark ${{ inputs.environment }} Deployed in CMDB 
+        env:
+          CMDB_API_KEY: ${{ steps.get-secret-cmdb.outputs.secret-value }}
+        run: |
+          echo "Marking Progress in CMDB with secret from keyvault using ${{env.CMDB_API_KEY}}" >> $GITHUB_STEP_SUMMARY
+          echo "<details>" >> $GITHUB_STEP_SUMMARY
+          echo "<summary> CMDB Progress Detail </summary>"  >> $GITHUB_STEP_SUMMARY
+          echo "Marked CMDB Successfully deployed to ${{ inputs.environment }}." >> $GITHUB_STEP_SUMMARY
+          echo "</details>" >> $GITHUB_STEP_SUMMARY
